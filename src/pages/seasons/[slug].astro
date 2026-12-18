@@ -1,0 +1,160 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TierListBoard from '../../components/TierListBoard.astro';
+import { SITE } from '../../config/site';
+import { SEASON_PRESETS, RIVALS_HEROES, ROLE_META, type SeasonPreset } from '../../data/heroes';
+
+export function getStaticPaths() {
+  return SEASON_PRESETS.map((preset) => ({
+    params: { slug: preset.slug },
+    props: { preset },
+  }));
+}
+
+interface Props {
+  preset: SeasonPreset;
+}
+
+const { preset } = Astro.props;
+const fieldMap: Record<string, keyof typeof RIVALS_HEROES[0]> = {
+  'season-10-5': 'tierS105',
+  'season-11': 'tierS11',
+  'solo-queue': 'tierSolo',
+  'lord-mastery': 'tierLord',
+  'vanguard-meta': 'tierS105',
+  'duelist-meta': 'tierS105',
+  'strategist-meta': 'tierS105',
+};
+const roleOnlyMap: Record<string, string> = {
+  'vanguard-meta': 'Vanguard',
+  'duelist-meta': 'Duelist',
+  'strategist-meta': 'Strategist',
+};
+const tierKey = fieldMap[preset.id] || 'tierS105';
+const onlyRole = roleOnlyMap[preset.id] || '';
+const topHeroes = RIVALS_HEROES.filter((h) => (onlyRole ? h.role === onlyRole : h[tierKey] === 'S'));
+const seasonAff = onlyRole === 'Duelist' ? SITE.defaultAffiliates[1] : onlyRole === 'Strategist' ? SITE.defaultAffiliates[2] : SITE.defaultAffiliates[0];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: preset.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={preset.seoTitle}
+  description={preset.seoDesc}
+  pageType="season-detail"
+  jsonLd={jsonLd}
+>
+  <section class="w-full border-b py-6" style="border-color: var(--rc-hairline); background: var(--rc-surface);" data-track-sec="season-hero">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 font-mono-tech text-xs" style="color: var(--rc-mute);">
+          <a href="/seasons/" class="underline" style="color: var(--rc-ink);">Seasons</a>
+          <span>/</span>
+          <span>{preset.shortName}</span>
+        </div>
+        <h1 class="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight" style="color: var(--rc-ink);">{preset.name}</h1>
+        <p class="mt-1.5 text-sm max-w-2xl" style="color: var(--rc-body);">{preset.summary}</p>
+      </div>
+      <a href="/#tier-maker" class="rc-pill px-4 py-2 text-xs font-bold border" style="background: var(--rc-card); color: var(--rc-ink); border-color: var(--rc-hairline);">
+        All Presets →
+      </a>
+    </div>
+  </section>
+
+  <!-- Live Board Pre-Loaded to This Season Preset -->
+  <TierListBoard initialPreset={preset.id} />
+
+  <!-- Meta Breakdown Table & FAQ -->
+  <section class="w-full py-12" style="background: var(--rc-surface);" data-track-sec="season-breakdown">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-5 space-y-4">
+        <div class="rc-card p-5">
+          <span class="font-mono-tech text-[11px] font-bold uppercase" style="color: var(--rc-yellow);">META SNAPSHOT</span>
+          <h2 class="mt-2 text-xl font-bold" style="color: var(--rc-ink);">Key Takeaways for {preset.shortName}</h2>
+          <p class="mt-2 text-sm leading-relaxed" style="color: var(--rc-body);">{preset.metaNotes}</p>
+          <ul class="mt-4 space-y-1.5 text-xs sm:text-sm" style="color: var(--rc-body);">
+            <li>• Priority bans remain high-impact anchor Vanguards and defensive Strategists.</li>
+            <li>• Team-Up synergy frequently bumps A-Tier Duelists into S-Tier carry territory.</li>
+            <li>• Click any hero below to inspect full counters and difficulty ratings.</li>
+          </ul>
+        </div>
+
+        <div class="rc-card p-5 space-y-3">
+          <h2 class="text-lg font-bold" style="color: var(--rc-ink);">{preset.shortName} FAQ</h2>
+          {preset.faqs.map((f) => (
+            <div class="border-t pt-3" style="border-color: var(--rc-hairline);">
+              <h3 class="text-sm font-bold" style="color: var(--rc-ink);">{f.q}</h3>
+              <p class="mt-1 text-xs sm:text-sm leading-relaxed" style="color: var(--rc-body);">{f.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="lg:col-span-7">
+        <div class="rc-card p-5">
+          <h2 class="text-xl font-bold mb-3" style="color: var(--rc-ink);">Top Ranked Heroes in {preset.shortName}</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr class="border-b font-mono-tech text-[11px] uppercase" style="border-color: var(--rc-hairline); color: var(--rc-mute);">
+                  <th class="py-2 pr-2">Hero</th>
+                  <th class="py-2 px-2">Role</th>
+                  <th class="py-2 px-2">Team-Up</th>
+                  <th class="py-2 pl-2">Verdict</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y" style="border-color: var(--rc-hairline);">
+                {topHeroes.map((h) => {
+                  const rm = ROLE_META[h.role];
+                  return (
+                    <tr>
+                      <td class="py-2.5 pr-2 font-bold">
+                        <a href={`/heroes/${h.slug}/`} class="underline" style="color: var(--rc-ink);">{h.name}</a>
+                      </td>
+                      <td class="py-2.5 px-2 font-mono-tech text-[11px]" style={`color: ${rm.color};`}>{h.role}</td>
+                      <td class="py-2.5 px-2 font-mono-tech text-[11px]" style="color: var(--rc-mute);">{h.teamUp}</td>
+                      <td class="py-2.5 pl-2 text-xs" style="color: var(--rc-body);">{h.verdict}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {seasonAff && (
+          <div class="mt-6 rc-card p-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-tech text-[10px] font-bold uppercase" style="color: var(--rc-blue);">
+                RANKED SETUP PICK · {seasonAff.badge}
+              </span>
+              <span class="font-mono-tech text-[10px]" style="color: var(--rc-mute);">Partner Link</span>
+            </div>
+            <h3 class="mt-1.5 text-base font-bold" style="color: var(--rc-ink);">{seasonAff.name}</h3>
+            <p class="mt-1 text-xs leading-relaxed" style="color: var(--rc-body);">{seasonAff.desc}</p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <a
+                href={`/api/go?p=${encodeURIComponent(seasonAff.slug)}&pos=season-${preset.slug}`}
+                target="_blank"
+                rel="sponsored nofollow noopener noreferrer"
+                class="rc-pill px-4 py-1.5 text-xs font-bold"
+                style="background: var(--rc-surface); color: var(--rc-red); border: 1px solid var(--rc-hairline);"
+              >
+                {seasonAff.ctaLabel}
+              </a>
+              <span class="font-mono-tech text-[10px]" style="color: var(--rc-mute);">FTC: May earn commission at no cost to you.</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

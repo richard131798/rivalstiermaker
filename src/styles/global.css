@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root,
+html[data-theme="dark"] {
+  --rc-canvas: #07080a;
+  --rc-surface: #0d0d0d;
+  --rc-elevated: #101111;
+  --rc-card: #121212;
+  --rc-hairline: #242728;
+  --rc-hairline-strong: rgba(255, 255, 255, 0.16);
+  --rc-ink: #f4f4f6;
+  --rc-body: #cdcdcd;
+  --rc-mute: #9c9c9d;
+  --rc-primary: #ffffff;
+  --rc-on-primary: #000000;
+  --rc-red: #ff6161;
+  --rc-blue: #57c1ff;
+  --rc-green: #59d499;
+  --rc-yellow: #ffc533;
+  --bg: #07080a;
+  --surface: #0d0d0d;
+  --border: #242728;
+  --ink: #f4f4f6;
+  --muted: #9c9c9d;
+  --accent: #ff6161;
+  --accent-ink: #000000;
+}
+
+html[data-theme="light"] {
+  --rc-canvas: #f8f9fb;
+  --rc-surface: #ffffff;
+  --rc-elevated: #f1f3f5;
+  --rc-card: #ffffff;
+  --rc-hairline: #dce0e5;
+  --rc-hairline-strong: rgba(0, 0, 0, 0.18);
+  --rc-ink: #0b0d10;
+  --rc-body: #2d3138;
+  --rc-mute: #5c6370;
+  --rc-primary: #0b0d10;
+  --rc-on-primary: #ffffff;
+  --rc-red: #dc2626;
+  --rc-blue: #0284c7;
+  --rc-green: #059669;
+  --rc-yellow: #d97706;
+  --bg: #f8f9fb;
+  --surface: #ffffff;
+  --border: #dce0e5;
+  --ink: #0b0d10;
+  --muted: #5c6370;
+  --accent: #dc2626;
+  --accent-ink: #ffffff;
+}
+
+@layer base {
+  html {
+    background-color: var(--rc-canvas);
+    color: var(--rc-ink);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: "calt", "kern", "liga", "ss03";
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--rc-canvas);
+    color: var(--rc-ink);
+    overflow-x: hidden;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.raycast-stripe-bar {
+  background: repeating-linear-gradient(
+    -55deg,
+    #ff5757,
+    #ff5757 14px,
+    #a1131a 14px,
+    #a1131a 28px
+  );
+}
+
+.rc-card {
+  background-color: var(--rc-card);
+  border: 1px solid var(--rc-hairline);
+  border-radius: 10px;
+}
+
+.rc-pill {
+  border-radius: 9999px;
+  transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.rc-pill:active {
+  transform: scale(0.97);
+}
+
+.hero-chip {
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--rc-ink);
+}
+
+.hero-chip.is-selected {
+  outline: 2px solid var(--rc-red);
+  outline-offset: 1px;
+}
+
+.tier-dropzone.is-over {
+  background: rgba(255, 97, 97, 0.12);
+  border-color: var(--rc-red);
+}

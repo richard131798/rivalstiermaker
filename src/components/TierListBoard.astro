@@ -1,0 +1,939 @@
+---
+import { RIVALS_HEROES, SEASON_PRESETS, TIER_COLORS } from '../data/heroes';
+
+interface Props {
+  initialPreset?: string;
+  highlightHero?: string;
+}
+
+const { initialPreset = 'season-10-5', highlightHero = '' } = Astro.props;
+const heroesJson = JSON.stringify(RIVALS_HEROES);
+const presetsJson = JSON.stringify(SEASON_PRESETS.map((p) => ({ id: p.id, name: p.name, shortName: p.shortName })));
+---
+
+<section id="tier-maker" data-track-sec="tier-board" class="w-full border-b" style="border-color: var(--rc-hairline); background: var(--rc-canvas);">
+  <!-- Raycast Signature Red Launch Stripe -->
+  <div class="raycast-stripe-bar h-1.5 w-full"></div>
+
+  <div class="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6">
+    <!-- Top Command Bar: Presets + Theme + SFX + Embed -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--rc-hairline);">
+      <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Season presets">
+        {SEASON_PRESETS.map((p) => (
+          <button
+            type="button"
+            data-preset-btn={p.id}
+            role="tab"
+            aria-selected={p.id === initialPreset ? 'true' : 'false'}
+            class="rc-pill px-2.5 py-1.5 text-xs font-semibold border cursor-pointer"
+            style={
+              p.id === initialPreset
+                ? 'background: var(--rc-primary); color: var(--rc-on-primary); border-color: var(--rc-primary);'
+                : 'background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);'
+            }
+          >
+            {p.shortName}
+          </button>
+        ))}
+        <button
+          type="button"
+          data-preset-btn="blank"
+          class="rc-pill px-2.5 py-1.5 text-xs font-semibold border cursor-pointer"
+          style="background: var(--rc-surface); color: var(--rc-mute); border-color: var(--rc-hairline);"
+        >
+          Blank
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono-tech">
+        <button
+          type="button"
+          id="btn-undo"
+          class="rc-pill px-2.5 py-1 border font-semibold cursor-pointer opacity-50"
+          style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+          title="Undo last hero move"
+        >
+          ↶ Undo
+        </button>
+        <button
+          type="button"
+          id="btn-theme-toggle"
+          class="rc-pill px-2.5 py-1 border font-semibold cursor-pointer"
+          style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+          title="Switch Dark / Light mode"
+        >
+          Light / Dark
+        </button>
+        <button
+          type="button"
+          id="btn-sfx-toggle"
+          class="rc-pill px-2.5 py-1 border font-semibold cursor-pointer"
+          style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+        >
+          SFX: ON
+        </button>
+        <button
+          type="button"
+          id="btn-embed-copy"
+          class="hidden sm:inline-flex rc-pill px-2.5 py-1 border font-semibold cursor-pointer"
+          style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+        >
+          &lt;&gt; Embed
+        </button>
+      </div>
+    </div>
+
+    <!-- Board Title + Meta Match Score + Primary Actions -->
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+        <label for="board-title-input" class="sr-only">Tier list title</label>
+        <input
+          id="board-title-input"
+          name="boardTitle"
+          type="text"
+          value="Marvel Rivals Season 10.5 Tier List"
+          class="w-full sm:max-w-xs rounded-lg border px-3 py-1.5 text-sm sm:text-base font-bold outline-none"
+          style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+        />
+        <span id="ranked-counter" class="hidden sm:inline-block font-mono-tech text-xs px-2 py-1 rounded border" style="background: var(--rc-surface); color: var(--rc-mute); border-color: var(--rc-hairline);">
+          36/36 Ranked
+        </span>
+        <span id="meta-match-badge" class="inline-flex items-center gap-1 font-mono-tech text-[11px] font-bold px-2.5 py-1 rounded border" style="background: rgba(255,197,51,0.12); color: var(--rc-yellow); border-color: rgba(255,197,51,0.35);">
+          100% Meta Match · 0 Hot Takes
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <button
+          type="button"
+          id="btn-export-png"
+          class="rc-pill flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-bold cursor-pointer"
+          style="background: var(--rc-primary); color: var(--rc-on-primary);"
+        >
+          Export HD PNG →
+        </button>
+        <button
+          type="button"
+          id="btn-share-url"
+          class="rc-pill flex-1 sm:flex-none px-3.5 py-2 text-xs sm:text-sm font-bold border cursor-pointer"
+          style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+        >
+          Share URL
+        </button>
+        <button
+          type="button"
+          id="btn-reddit-md"
+          class="rc-pill px-3 py-2 text-xs font-mono-tech font-bold border cursor-pointer"
+          style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+          title="Copy Markdown table formatted for Reddit r/marvelrivals"
+        >
+          Reddit Table
+        </button>
+      </div>
+    </div>
+
+    <div id="board-toast" class="hidden mt-2 font-mono-tech text-xs font-bold" style="color: var(--rc-green);"></div>
+
+    <!-- Post-Export Virality & Contextual Conversion Bar (appears after PNG export) -->
+    <div id="post-export-bar" class="hidden mt-2.5 rounded-lg border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs" style="background: var(--rc-surface); border-color: var(--rc-red);">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono-tech font-bold" style="color: var(--rc-green);">✓ PNG Saved!</span>
+        <span id="post-export-summary" style="color: var(--rc-body);">Ready to spark a debate on r/marvelrivals or X.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-copy-caption" class="rc-pill px-3 py-1 font-bold cursor-pointer" style="background: var(--rc-primary); color: var(--rc-on-primary);">
+          Copy Hot-Take Caption
+        </button>
+        <a
+          href="/api/go?p=exitlag-ping&pos=post-export"
+          target="_blank"
+          rel="sponsored nofollow noopener noreferrer"
+          class="rc-pill px-3 py-1 border font-mono-tech font-semibold"
+          style="background: var(--rc-card); color: var(--rc-blue); border-color: var(--rc-hairline);"
+        >
+          Lower Ranked Ping (ExitLag) ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- S / A / B / C / D Interactive Tier Rows (Renameable Labels) -->
+    <div id="tier-rows" class="mt-3 space-y-2">
+      {(['S', 'A', 'B', 'C', 'D'] as const).map((tier) => (
+        <div
+          class="tier-dropzone flex rounded-[10px] border overflow-hidden min-h-[68px]"
+          data-tier-row={tier}
+          style="background: var(--rc-card); border-color: var(--rc-hairline);"
+        >
+          <div
+            class="w-16 sm:w-24 shrink-0 flex flex-col items-center justify-center p-1.5 text-center select-none relative group"
+            style={`background: ${TIER_COLORS[tier].bg}; color: ${TIER_COLORS[tier].fg};`}
+          >
+            <button
+              type="button"
+              data-tier-tap={tier}
+              class="w-full flex flex-col items-center justify-center cursor-pointer"
+              title={`Click to place selected hero in ${tier}-Tier`}
+            >
+              <span data-tier-label={tier} class="text-lg sm:text-xl font-extrabold leading-tight break-words max-w-full">{tier}</span>
+              <span data-tier-sub={tier} class="mt-0.5 font-mono-tech text-[9px] font-bold uppercase tracking-wider opacity-85 hidden sm:block">
+                {TIER_COLORS[tier].label.split(' ')[0]}
+              </span>
+            </button>
+            <button
+              type="button"
+              data-tier-rename={tier}
+              class="absolute top-1 right-1 text-[10px] opacity-65 hover:opacity-100 px-1 rounded cursor-pointer"
+              title={`Rename ${tier}-Tier label`}
+              aria-label={`Rename ${tier}-Tier label`}
+            >
+              ✎
+            </button>
+          </div>
+          <div
+            class="flex-1 flex flex-wrap items-center gap-1.5 p-2 min-h-[66px]"
+            data-tier-list={tier}
+          ></div>
+        </div>
+      ))}
+    </div>
+
+    <!-- Hero Pool & Command Filter Bar -->
+    <div class="mt-4 rc-card p-3 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--rc-hairline);">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-mono-tech text-xs font-bold uppercase mr-1" style="color: var(--rc-mute);">POOL:</span>
+          {(['All', 'Vanguard', 'Duelist', 'Strategist'] as const).map((role) => (
+            <button
+              type="button"
+              data-role-filter={role}
+              class="rc-pill px-2.5 py-1 text-xs font-semibold border cursor-pointer"
+              style={
+                role === 'All'
+                  ? 'background: var(--rc-primary); color: var(--rc-on-primary); border-color: var(--rc-primary);'
+                  : 'background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);'
+              }
+            >
+              {role}
+            </button>
+          ))}
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <label for="hero-search-input" class="sr-only">Filter heroes</label>
+          <input
+            id="hero-search-input"
+            name="heroSearch"
+            type="search"
+            placeholder="⌘ Search 36 heroes or Team-Up..."
+            class="w-full sm:w-56 rounded-lg border px-3 py-1 text-xs outline-none"
+            style="background: var(--rc-surface); color: var(--rc-ink); border-color: var(--rc-hairline);"
+          />
+          <button
+            type="button"
+            id="btn-unrank-all"
+            class="rc-pill px-2.5 py-1 text-xs font-mono-tech border cursor-pointer shrink-0"
+            style="background: var(--rc-surface); color: var(--rc-mute); border-color: var(--rc-hairline);"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p id="tap-hint" class="font-mono-tech text-[11px]" style="color: var(--rc-mute);">
+          Drag any hero chip into S–D tiers — or tap a hero, then tap any S / A / B / C / D badge on mobile. Click ✎ to rename any tier.
+        </p>
+        <a
+          id="selected-hero-link"
+          href="/heroes/"
+          class="hidden font-mono-tech text-[11px] font-bold underline"
+          style="color: var(--rc-blue);"
+        >
+          Inspect Hero Dossier ↗
+        </a>
+      </div>
+
+      <div
+        id="unranked-pool"
+        data-tier-row="UNRANKED"
+        data-tier-list="UNRANKED"
+        class="tier-dropzone mt-2 flex flex-wrap items-center gap-1.5 min-h-[54px] rounded-lg border border-dashed p-2"
+        style="border-color: var(--rc-hairline);"
+      ></div>
+    </div>
+  </div>
+</section>
+
+<script define:vars={{ heroesJson, presetsJson, initialPreset, highlightHero }}>
+  (function () {
+    const HEROES = JSON.parse(heroesJson);
+    const HERO_MAP = Object.fromEntries(HEROES.map((h) => [h.slug, h]));
+    const TIERS = ['S', 'A', 'B', 'C', 'D'];
+    const TIER_RANK = { S: 5, A: 4, B: 3, C: 2, D: 1 };
+    const ROLE_COLORS = {
+      Vanguard: { border: '#57c1ff', bg: 'rgba(87,193,255,0.16)', tag: 'VNG' },
+      Duelist: { border: '#ff6161', bg: 'rgba(255,97,97,0.16)', tag: 'DLS' },
+      Strategist: { border: '#59d499', bg: 'rgba(89,212,153,0.16)', tag: 'STR' },
+    };
+    const ROLE_SVG = {
+      Vanguard: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>',
+      Duelist: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/></svg>',
+      Strategist: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    };
+    const TIER_PALETTE = {
+      S: { bg: '#ff6161', fg: '#000000', def: 'S' },
+      A: { bg: '#ffc533', fg: '#000000', def: 'A' },
+      B: { bg: '#59d499', fg: '#000000', def: 'B' },
+      C: { bg: '#57c1ff', fg: '#000000', def: 'C' },
+      D: { bg: '#6a6b6c', fg: '#ffffff', def: 'D' },
+    };
+    const VALID_PRESETS = ['season-10-5', 'season-11', 'solo-queue', 'lord-mastery', 'vanguard-meta', 'duelist-meta', 'strategist-meta', 'blank'];
+
+    let activePreset = initialPreset || 'season-10-5';
+    let roleFilter = 'All';
+    let searchQuery = '';
+    let selectedSlug = highlightHero || '';
+    let sfxEnabled = true;
+    let draggedSlug = '';
+    let audioCtx = null;
+    let placements = {};
+    let tierLabels = { S: 'S', A: 'A', B: 'B', C: 'C', D: 'D' };
+    let historyStack = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function playPop(freq) {
+      if (!sfxEnabled) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq || 460, now);
+        g.gain.setValueAtTime(0.05, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } catch {}
+    }
+
+    function pushHistory() {
+      historyStack.push(JSON.stringify(placements));
+      if (historyStack.length > 20) historyStack.shift();
+      updateUndoBtn();
+    }
+
+    function updateUndoBtn() {
+      const btn = $('btn-undo');
+      if (!btn) return;
+      btn.style.opacity = historyStack.length ? '1' : '0.45';
+      btn.disabled = historyStack.length === 0;
+    }
+
+    function computeMetaStats() {
+      let ranked = 0;
+      let exactOrClose = 0;
+      const hotTakes = [];
+      HEROES.forEach((h) => {
+        const p = placements[h.slug];
+        if (!p || p === 'UNRANKED') return;
+        ranked++;
+        const diff = Math.abs((TIER_RANK[p] || 3) - (TIER_RANK[h.tierS105] || 3));
+        if (diff === 0) exactOrClose += 1;
+        else if (diff === 1) exactOrClose += 0.65;
+        if (diff >= 2) {
+          hotTakes.push({ hero: h.name, placed: p, meta: h.tierS105, diff });
+        }
+      });
+      hotTakes.sort((a, b) => b.diff - a.diff);
+      const matchPct = ranked ? Math.round((exactOrClose / ranked) * 100) : 0;
+      return { ranked, matchPct, hotTakes };
+    }
+
+    function renderTierLabels() {
+      TIERS.forEach((t) => {
+        const el = document.querySelector('[data-tier-label="' + t + '"]');
+        if (el) el.textContent = tierLabels[t] || t;
+      });
+    }
+
+    function applyPreset(presetId, shouldSave = true) {
+      activePreset = presetId;
+      placements = {};
+      if (presetId === 'blank') {
+        HEROES.forEach((h) => { placements[h.slug] = 'UNRANKED'; });
+        $('board-title-input').value = 'My Custom Marvel Rivals Tier List';
+      } else {
+        const fieldMap = {
+          'season-10-5': 'tierS105',
+          'season-11': 'tierS11',
+          'solo-queue': 'tierSolo',
+          'lord-mastery': 'tierLord',
+          'vanguard-meta': 'tierS105',
+          'duelist-meta': 'tierS105',
+          'strategist-meta': 'tierS105',
+        };
+        const titleMap = {
+          'season-10-5': 'Marvel Rivals Season 10.5 Tier List',
+          'season-11': 'Marvel Rivals Season 11 Tier List',
+          'solo-queue': 'Marvel Rivals Solo Queue Carry Tier List',
+          'lord-mastery': 'Marvel Rivals Lord Mastery Tier List',
+          'vanguard-meta': 'Marvel Rivals Vanguard Tank Tier List',
+          'duelist-meta': 'Marvel Rivals Duelist DPS Tier List',
+          'strategist-meta': 'Marvel Rivals Strategist Support Tier List',
+        };
+        const roleOnlyMap = {
+          'vanguard-meta': 'Vanguard',
+          'duelist-meta': 'Duelist',
+          'strategist-meta': 'Strategist',
+        };
+        const f = fieldMap[presetId] || 'tierS105';
+        const onlyRole = roleOnlyMap[presetId] || '';
+        $('board-title-input').value = titleMap[presetId] || 'Marvel Rivals Tier List';
+        HEROES.forEach((h) => {
+          if (onlyRole && h.role !== onlyRole) {
+            placements[h.slug] = 'UNRANKED';
+          } else {
+            placements[h.slug] = h[f] || 'B';
+          }
+        });
+      }
+      if (shouldSave) saveState();
+      updatePresetButtons();
+      renderBoard();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(
+          'rivals_tier_v1',
+          JSON.stringify({
+            preset: activePreset,
+            title: $('board-title-input').value,
+            placements,
+            tierLabels,
+          })
+        );
+      } catch {}
+    }
+
+    function loadInitialState() {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const qHero = (sp.get('hero') || '').trim().toLowerCase();
+        if (qHero && HERO_MAP[qHero]) selectedSlug = qHero;
+        const qPreset = (sp.get('preset') || '').trim().toLowerCase();
+        const encodedBoard = sp.get('b');
+        if (encodedBoard) {
+          applyPreset('blank', false);
+          encodedBoard.split('.').forEach((chunk) => {
+            const [t, codes] = chunk.split(':');
+            if (!TIERS.includes(t) || !codes) return;
+            codes.split(',').forEach((code) => {
+              const found = HEROES.find((h) => h.code === code);
+              if (found) placements[found.slug] = t;
+            });
+          });
+          const qTitle = sp.get('t');
+          if (qTitle) $('board-title-input').value = qTitle.slice(0, 64);
+          const qLabels = sp.get('l');
+          if (qLabels) {
+            qLabels.split('|').forEach((lbl, idx) => {
+              const t = TIERS[idx];
+              if (t && lbl && lbl.trim()) tierLabels[t] = lbl.trim().slice(0, 12);
+            });
+          }
+          renderTierLabels();
+          renderBoard();
+          return;
+        }
+        if (qPreset && VALID_PRESETS.includes(qPreset)) {
+          applyPreset(qPreset, false);
+          return;
+        }
+        // Restore localStorage only on root homepage (preserve dedicated /seasons/<slug>/ presets)
+        if (window.location.pathname === '/' || window.location.pathname === '') {
+          const raw = localStorage.getItem('rivals_tier_v1');
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && saved.placements && typeof saved.placements === 'object') {
+              activePreset = VALID_PRESETS.includes(saved.preset) ? saved.preset : initialPreset;
+              placements = {};
+              HEROES.forEach((h) => {
+                const v = saved.placements[h.slug];
+                placements[h.slug] = TIERS.includes(v) || v === 'UNRANKED' ? v : h.tierS105;
+              });
+              if (saved.title) $('board-title-input').value = String(saved.title).slice(0, 64);
+              if (saved.tierLabels && typeof saved.tierLabels === 'object') {
+                TIERS.forEach((t) => {
+                  if (saved.tierLabels[t]) tierLabels[t] = String(saved.tierLabels[t]).slice(0, 12);
+                });
+              }
+              updatePresetButtons();
+              renderTierLabels();
+              renderBoard();
+              return;
+            }
+          }
+        }
+      } catch {}
+      applyPreset(activePreset, false);
+    }
+
+    function updatePresetButtons() {
+      document.querySelectorAll('[data-preset-btn]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-preset-btn') === activePreset;
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.style.background = isActive ? 'var(--rc-primary)' : 'var(--rc-surface)';
+        btn.style.color = isActive ? 'var(--rc-on-primary)' : 'var(--rc-ink)';
+        btn.style.borderColor = isActive ? 'var(--rc-primary)' : 'var(--rc-hairline)';
+      });
+    }
+
+    function updateSelectedHint() {
+      const link = $('selected-hero-link');
+      const hint = $('tap-hint');
+      if (selectedSlug && HERO_MAP[selectedSlug]) {
+        const h = HERO_MAP[selectedSlug];
+        if (hint) hint.textContent = 'Selected: ' + h.name + ' (' + h.role + ' · ' + h.teamUp + ') — tap any S / A / B / C / D badge to place.';
+        if (link) {
+          link.href = '/heroes/' + h.slug + '/';
+          link.textContent = 'View ' + h.name + ' Counters & Guide ↗';
+          link.classList.remove('hidden');
+        }
+      } else {
+        if (hint) hint.textContent = 'Drag any hero chip into S–D tiers — or tap a hero, then tap any S / A / B / C / D badge on mobile. Click ✎ to rename any tier.';
+        if (link) link.classList.add('hidden');
+      }
+    }
+
+    function makeHeroChip(h) {
+      const rc = ROLE_COLORS[h.role];
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.draggable = true;
+      chip.dataset.heroSlug = h.slug;
+      chip.className =
+        'hero-chip inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-left cursor-grab active:cursor-grabbing select-none' +
+        (selectedSlug === h.slug ? ' is-selected' : '');
+      chip.style.background = 'var(--rc-surface)';
+      chip.style.borderColor = selectedSlug === h.slug ? 'var(--rc-red)' : 'var(--rc-hairline)';
+      chip.style.color = 'var(--rc-ink)';
+      chip.style.borderLeft = '3px solid ' + rc.border;
+      chip.title = h.name + ' (' + h.role + ' · ' + h.teamUp + ') — ' + h.verdict;
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'inline-flex h-5 w-5 items-center justify-center rounded shrink-0';
+      iconWrap.style.background = rc.bg;
+      iconWrap.style.color = rc.border;
+      iconWrap.innerHTML = ROLE_SVG[h.role] || '';
+
+      const label = document.createElement('span');
+      label.className = 'text-xs font-semibold whitespace-nowrap';
+      label.textContent = h.name;
+
+      chip.appendChild(iconWrap);
+      chip.appendChild(label);
+
+      chip.addEventListener('dragstart', (e) => {
+        draggedSlug = h.slug;
+        try { e.dataTransfer.setData('text/plain', h.slug); } catch {}
+      });
+      chip.addEventListener('dragend', () => { draggedSlug = ''; });
+      chip.addEventListener('click', () => {
+        selectedSlug = selectedSlug === h.slug ? '' : h.slug;
+        playPop(540);
+        updateSelectedHint();
+        renderBoard();
+      });
+      return chip;
+    }
+
+    function renderBoard() {
+      const containers = {};
+      TIERS.forEach((t) => {
+        const el = document.querySelector('[data-tier-list="' + t + '"]');
+        if (el) { el.innerHTML = ''; containers[t] = el; }
+      });
+      const poolEl = $('unranked-pool');
+      if (poolEl) { poolEl.innerHTML = ''; containers.UNRANKED = poolEl; }
+
+      let rankedCount = 0;
+      const q = searchQuery.toLowerCase().trim();
+      HEROES.forEach((h) => {
+        const t = placements[h.slug] || 'UNRANKED';
+        if (t !== 'UNRANKED') rankedCount++;
+        const matchesRole = roleFilter === 'All' || h.role === roleFilter;
+        const matchesSearch = !q || h.name.toLowerCase().includes(q) || h.role.toLowerCase().includes(q) || h.teamUp.toLowerCase().includes(q);
+        if (!matchesRole || !matchesSearch) return;
+        const target = containers[t] || containers.UNRANKED;
+        if (target) target.appendChild(makeHeroChip(h));
+      });
+
+      $('ranked-counter').textContent = rankedCount + '/' + HEROES.length + ' Ranked';
+      const stats = computeMetaStats();
+      const mmEl = $('meta-match-badge');
+      if (mmEl) {
+        if (stats.ranked === 0) {
+          mmEl.textContent = 'Blank Board · Drag Heroes to Score';
+        } else {
+          const htLabel = stats.hotTakes.length === 1 ? '1 Hot Take' : stats.hotTakes.length + ' Hot Takes';
+          mmEl.textContent = stats.matchPct + '% Meta Match · ' + htLabel;
+        }
+      }
+      updateSelectedHint();
+      updateUndoBtn();
+    }
+
+    function moveHero(slug, tier) {
+      if (!slug || !HERO_MAP[slug]) return;
+      if (placements[slug] === tier) return;
+      pushHistory();
+      placements[slug] = tier;
+      selectedSlug = '';
+      playPop(tier === 'S' ? 660 : 420);
+      saveState();
+      renderBoard();
+      try { if (window.__mfMarkPreviewOnce) window.__mfMarkPreviewOnce(); } catch {}
+    }
+
+    document.querySelectorAll('[data-tier-row]').forEach((row) => {
+      const tier = row.getAttribute('data-tier-row');
+      row.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        row.classList.add('is-over');
+      });
+      row.addEventListener('dragleave', () => row.classList.remove('is-over'));
+      row.addEventListener('drop', (e) => {
+        e.preventDefault();
+        row.classList.remove('is-over');
+        const slug = draggedSlug || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+        if (slug && tier) moveHero(slug, tier);
+      });
+    });
+
+    document.querySelectorAll('[data-tier-tap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tier = btn.getAttribute('data-tier-tap');
+        if (selectedSlug && tier) moveHero(selectedSlug, tier);
+      });
+    });
+
+    // Editable Tier Row Labels
+    document.querySelectorAll('[data-tier-rename]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const tier = btn.getAttribute('data-tier-rename');
+        if (!tier) return;
+        const next = window.prompt('Rename ' + tier + '-Tier label (max 12 chars, e.g. BAN / CARRY / SKIP):', tierLabels[tier] || tier);
+        if (next && next.trim()) {
+          tierLabels[tier] = next.trim().slice(0, 12);
+          renderTierLabels();
+          saveState();
+          showToast('✓ Renamed ' + tier + '-Tier to "' + tierLabels[tier] + '"');
+        }
+      });
+    });
+
+    $('btn-undo').addEventListener('click', () => {
+      if (!historyStack.length) return;
+      try {
+        placements = JSON.parse(historyStack.pop());
+        playPop(340);
+        saveState();
+        renderBoard();
+      } catch {}
+    });
+
+    document.querySelectorAll('[data-preset-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-preset-btn');
+        if (id) {
+          pushHistory();
+          playPop(500);
+          applyPreset(id, true);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-role-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        roleFilter = btn.getAttribute('data-role-filter') || 'All';
+        document.querySelectorAll('[data-role-filter]').forEach((b) => {
+          const active = b.getAttribute('data-role-filter') === roleFilter;
+          b.style.background = active ? 'var(--rc-primary)' : 'var(--rc-surface)';
+          b.style.color = active ? 'var(--rc-on-primary)' : 'var(--rc-ink)';
+          b.style.borderColor = active ? 'var(--rc-primary)' : 'var(--rc-hairline)';
+        });
+        renderBoard();
+      });
+    });
+
+    $('hero-search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value || '';
+      renderBoard();
+    });
+
+    $('btn-unrank-all').addEventListener('click', () => {
+      pushHistory();
+      applyPreset('blank', true);
+      showToast('Cleared board — all 36 heroes returned to pool (click Undo to restore).');
+    });
+
+    $('board-title-input').addEventListener('input', saveState);
+
+    $('btn-theme-toggle').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('mf_theme', next); } catch {}
+    });
+
+    $('btn-sfx-toggle').addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      $('btn-sfx-toggle').textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+    });
+
+    function showToast(msg) {
+      const el = $('board-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    async function copySafe(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function buildShareUrl() {
+      const chunks = TIERS.map((t) => {
+        const codes = HEROES.filter((h) => placements[h.slug] === t).map((h) => h.code);
+        return codes.length ? t + ':' + codes.join(',') : '';
+      }).filter(Boolean);
+      const title = ($('board-title-input').value || 'My Marvel Rivals Tier List').trim();
+      const hasCustomLabels = TIERS.some((t) => (tierLabels[t] || t) !== t);
+      const labelsParam = hasCustomLabels ? '&l=' + encodeURIComponent(TIERS.map((t) => tierLabels[t] || t).join('|')) : '';
+      return (
+        'https://rivalstiermaker.com/?b=' +
+        encodeURIComponent(chunks.join('.')) +
+        '&t=' +
+        encodeURIComponent(title) +
+        labelsParam +
+        '#tier-maker'
+      );
+    }
+
+    $('btn-share-url').addEventListener('click', async () => {
+      const title = ($('board-title-input').value || 'My Marvel Rivals Tier List').trim();
+      const shareUrl = buildShareUrl();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text: 'Check out my ' + title + '!', url: shareUrl });
+          return;
+        } catch {}
+      }
+      const ok = await copySafe(shareUrl);
+      showToast(ok ? '✓ Copied shareable tier list URL — paste straight into Reddit, X, or Discord!' : shareUrl);
+    });
+
+    // 1-Click Copy Reddit Markdown Table
+    $('btn-reddit-md').addEventListener('click', async () => {
+      const title = ($('board-title-input').value || 'Marvel Rivals Tier List').trim();
+      const stats = computeMetaStats();
+      const lines = [
+        '**' + title + '** (' + stats.matchPct + '% Meta Match · ' + stats.hotTakes.length + ' Hot Takes)',
+        '',
+        '| Tier | Heroes |',
+        '|---|---|',
+      ];
+      TIERS.forEach((t) => {
+        const names = HEROES.filter((h) => placements[h.slug] === t).map((h) => h.name);
+        lines.push('| **' + (tierLabels[t] || t) + '** | ' + (names.length ? names.join(', ') : '—') + ' |');
+      });
+      lines.push('', 'Edit or roast my board: ' + buildShareUrl());
+      const ok = await copySafe(lines.join('\n'));
+      showToast(ok ? '✓ Copied Reddit Markdown table — ready to paste into r/marvelrivals!' : 'Copy failed.');
+    });
+
+    $('btn-copy-caption').addEventListener('click', async () => {
+      const stats = computeMetaStats();
+      const topTake = stats.hotTakes[0]
+        ? ' Biggest hot take: ' + stats.hotTakes[0].hero + ' in ' + stats.hotTakes[0].placed + '-Tier.'
+        : '';
+      const caption =
+        'My Marvel Rivals Tier List (' +
+        stats.matchPct +
+        '% Meta Match · ' +
+        stats.hotTakes.length +
+        ' Hot Takes).' +
+        topTake +
+        ' Build or roast it here: ' +
+        buildShareUrl() +
+        ' #MarvelRivals';
+      const ok = await copySafe(caption);
+      showToast(ok ? '✓ Copied X / Reddit hot-take caption!' : caption);
+    });
+
+    $('btn-embed-copy').addEventListener('click', async () => {
+      const code = '<iframe src="https://rivalstiermaker.com/?preset=' + encodeURIComponent(activePreset) + '&embed=1" width="100%" height="640" style="border:1px solid #242728;border-radius:12px" loading="lazy"></iframe>';
+      const ok = await copySafe(code);
+      if (ok) showToast('✓ Copied iframe embed code!');
+    });
+
+    // Adaptive-Height HD PNG Export (min 1200x630, never silently truncates heroes!)
+    $('btn-export-png').addEventListener('click', () => {
+      const measureCanvas = document.createElement('canvas');
+      const mctx = measureCanvas.getContext('2d');
+      if (!mctx) return;
+      mctx.font = '600 13px Inter, sans-serif';
+
+      const rowLayouts = TIERS.map((t) => {
+        const rowHeroes = HEROES.filter((h) => placements[h.slug] === t);
+        let hx = 132;
+        let lineIdx = 0;
+        const chips = [];
+        rowHeroes.forEach((h) => {
+          const chipW = Math.min(156, Math.max(84, mctx.measureText(h.name).width + 32));
+          if (hx + chipW > 1152) {
+            hx = 132;
+            lineIdx++;
+          }
+          chips.push({ h, x: hx, line: lineIdx, w: chipW });
+          hx += chipW + 8;
+        });
+        const lines = Math.max(2, lineIdx + 1);
+        const hPx = Math.max(90, lines * 36 + 20);
+        return { t, chips, hPx };
+      });
+
+      const totalRowsH = rowLayouts.reduce((acc, r) => acc + r.hPx + 8, 0);
+      const canvasH = Math.max(630, 82 + totalRowsH + 46);
+
+      const c = document.createElement('canvas');
+      c.width = 1200;
+      c.height = canvasH;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+
+      ctx.fillStyle = '#07080a';
+      ctx.fillRect(0, 0, 1200, canvasH);
+      ctx.fillStyle = '#ff5757';
+      ctx.fillRect(0, 0, 1200, 8);
+
+      const title = ($('board-title-input').value || 'Marvel Rivals Tier List').slice(0, 44);
+      ctx.fillStyle = '#f4f4f6';
+      ctx.font = '800 30px Inter, sans-serif';
+      ctx.fillText(title, 36, 54);
+
+      const stats = computeMetaStats();
+      const badgeText = stats.ranked
+        ? stats.matchPct + '% META MATCH · ' + stats.hotTakes.length + ' HOT TAKES'
+        : 'CUSTOM BOARD';
+      ctx.font = '700 13px monospace';
+      const bw = ctx.measureText(badgeText).width + 24;
+      ctx.fillStyle = 'rgba(255,197,51,0.16)';
+      ctx.fillRect(1164 - bw, 28, bw, 30);
+      ctx.strokeStyle = 'rgba(255,197,51,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(1164 - bw, 28, bw, 30);
+      ctx.fillStyle = '#ffc533';
+      ctx.fillText(badgeText, 1164 - bw + 12, 48);
+
+      let y = 76;
+      rowLayouts.forEach(({ t, chips, hPx }) => {
+        const pal = TIER_PALETTE[t];
+        const lbl = tierLabels[t] || t;
+        ctx.fillStyle = '#121212';
+        ctx.fillRect(36, y, 1128, hPx);
+        ctx.strokeStyle = '#242728';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(36, y, 1128, hPx);
+
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(36, y, 84, hPx);
+        ctx.fillStyle = pal.fg;
+        ctx.font = lbl.length <= 2 ? '800 32px Inter, sans-serif' : '800 15px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl.slice(0, 10), 78, y + hPx / 2 + (lbl.length <= 2 ? 11 : 5));
+        ctx.textAlign = 'left';
+
+        ctx.font = '600 13px Inter, sans-serif';
+        chips.forEach(({ h, x, line, w }) => {
+          const rc = ROLE_COLORS[h.role];
+          const cy = y + 12 + line * 36;
+          ctx.fillStyle = '#18191a';
+          ctx.fillRect(x, cy, w, 28);
+          ctx.strokeStyle = '#2a2d2f';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, cy, w, 28);
+          ctx.fillStyle = rc.border;
+          ctx.fillRect(x, cy, 4, 28);
+          ctx.fillStyle = '#f4f4f6';
+          ctx.fillText(h.name.slice(0, 16), x + 12, cy + 19);
+        });
+        y += hPx + 8;
+      });
+
+      const fy = canvasH - 22;
+      ctx.fillStyle = '#57c1ff';
+      ctx.fillRect(36, fy - 11, 12, 12);
+      ctx.fillStyle = '#9c9c9d';
+      ctx.font = '600 14px monospace';
+      ctx.fillText('Vanguard', 56, fy);
+
+      ctx.fillStyle = '#ff6161';
+      ctx.fillRect(156, fy - 11, 12, 12);
+      ctx.fillStyle = '#9c9c9d';
+      ctx.fillText('Duelist', 176, fy);
+
+      ctx.fillStyle = '#59d499';
+      ctx.fillRect(266, fy - 11, 12, 12);
+      ctx.fillStyle = '#9c9c9d';
+      ctx.fillText('Strategist', 286, fy);
+
+      ctx.fillStyle = '#f4f4f6';
+      ctx.fillText('Built free at rivalstiermaker.com', 835, fy);
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = 'marvel-rivals-tier-list-' + activePreset + '.png';
+      a.click();
+
+      const bar = $('post-export-bar');
+      const sum = $('post-export-summary');
+      if (sum) {
+        sum.textContent = stats.hotTakes.length
+          ? 'Your ' + stats.matchPct + '% Meta Match card (' + stats.hotTakes.length + ' hot takes) is ready for r/marvelrivals or X!'
+          : 'Clean ' + c.width + '×' + c.height + ' PNG saved — share your take on r/marvelrivals or X!';
+      }
+      if (bar) bar.classList.remove('hidden');
+      showToast('✓ Downloaded ' + c.width + '×' + c.height + ' HD Tier List PNG!');
+    });
+
+    loadInitialState();
+  })();
+</script>

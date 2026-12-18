@@ -1,0 +1,111 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SEASON_PRESETS, RIVALS_HEROES } from '../../data/heroes';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Marvel Rivals Season & Role Tier List Presets',
+    url: 'https://rivalstiermaker.com/seasons/',
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: SEASON_PRESETS.length,
+      itemListElement: SEASON_PRESETS.map((p, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: p.name,
+        url: `https://rivalstiermaker.com/seasons/${p.slug}/`,
+      })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://rivalstiermaker.com/' },
+      { '@type': 'ListItem', position: 2, name: 'Seasons', item: 'https://rivalstiermaker.com/seasons/' },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="All Season Presets — Rivals Tier Maker"
+  description="Browse all 7 Marvel Rivals tier list presets: Season 10.5, Season 11, Solo Queue, Lord Mastery, Vanguard, Duelist, and Strategist."
+  pageType="seasons-index"
+  jsonLd={jsonLd}
+>
+  <section class="w-full border-b py-10" style="border-color: var(--rc-hairline); background: var(--rc-surface);" data-track-sec="seasons-hero">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <span class="font-mono-tech text-xs font-bold uppercase px-2 py-0.5 rounded" style="background: rgba(255,97,97,0.16); color: var(--rc-red);">
+          {SEASON_PRESETS.length} SEASON &amp; ROLE TEMPLATES
+        </span>
+        <h1 class="mt-3 text-3xl sm:text-5xl font-extrabold tracking-tight" style="color: var(--rc-ink);">
+          Marvel Rivals Season Tier Presets
+        </h1>
+        <p class="mt-2 text-sm sm:text-base max-w-2xl" style="color: var(--rc-body);">
+          Load any curated preset into the interactive board with all {RIVALS_HEROES.length} heroes pre-ranked, tweak placements to match your elo, and download a 1200×630 PNG card.
+        </p>
+      </div>
+      <a href="/#tier-maker" class="rc-pill px-5 py-2.5 text-sm font-bold" style="background: var(--rc-primary); color: var(--rc-on-primary);">
+        Open Live Tier Maker →
+      </a>
+    </div>
+  </section>
+
+  <section class="w-full py-10" style="background: var(--rc-canvas);" data-track-sec="seasons-list">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {SEASON_PRESETS.map((p) => (
+          <div class="rc-card p-6 flex flex-col justify-between">
+            <div>
+              <span class="font-mono-tech text-[10px] font-bold uppercase px-2 py-0.5 rounded" style="background: rgba(255,197,51,0.16); color: var(--rc-yellow);">
+                {p.badge}
+              </span>
+              <h2 class="mt-3 text-xl font-bold" style="color: var(--rc-ink);">{p.name}</h2>
+              <p class="mt-2 text-sm leading-relaxed" style="color: var(--rc-body);">{p.summary}</p>
+              <p class="mt-2 text-xs leading-relaxed" style="color: var(--rc-mute);">{p.metaNotes}</p>
+            </div>
+            <div class="mt-5">
+              <a href={`/seasons/${p.slug}/`} class="rc-pill inline-block px-4 py-2 text-xs font-bold" style="background: var(--rc-primary); color: var(--rc-on-primary);">
+                Open {p.shortName} Board →
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div class="rc-card p-6">
+        <h2 class="text-lg font-bold mb-3" style="color: var(--rc-ink);">Preset Comparison Table</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="border-b font-mono-tech text-[11px] uppercase" style="border-color: var(--rc-hairline); color: var(--rc-mute);">
+                <th class="py-2 pr-3">Preset</th>
+                <th class="py-2 px-3">Hero Pool</th>
+                <th class="py-2 px-3">Focus</th>
+                <th class="py-2 pl-3">Direct Board</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--rc-hairline);">
+              {SEASON_PRESETS.map((p) => (
+                <tr>
+                  <td class="py-2.5 pr-3 font-bold" style="color: var(--rc-ink);">{p.name}</td>
+                  <td class="py-2.5 px-3 font-mono-tech" style="color: var(--rc-body);">36 Heroes</td>
+                  <td class="py-2.5 px-3" style="color: var(--rc-mute);">{p.badge}</td>
+                  <td class="py-2.5 pl-3"><a href={`/seasons/${p.slug}/`} class="underline font-bold" style="color: var(--rc-red);">Launch →</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul class="mt-4 space-y-1 text-xs sm:text-sm" style="color: var(--rc-body);">
+          <li>• Every preset supports drag-and-drop desktop editing and tap-to-place mobile ranking.</li>
+          <li>• Export crisp 1200×630 PNG cards or copy a compact share URL encoding your exact S–D board.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

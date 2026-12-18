@@ -1,0 +1,301 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import {
+  RIVALS_HEROES,
+  ROLE_META,
+  TIER_COLORS,
+  getHeroSkipAdvice,
+  getSoloVsCompDelta,
+  getTeamUpPartners,
+  getMentionedCounters,
+  type RivalsHero,
+} from '../../data/heroes';
+
+export function getStaticPaths() {
+  return RIVALS_HEROES.map((hero) => ({
+    params: { slug: hero.slug },
+    props: { hero },
+  }));
+}
+
+interface Props {
+  hero: RivalsHero;
+}
+
+const { hero } = Astro.props;
+const rm = ROLE_META[hero.role];
+const peers = RIVALS_HEROES.filter((h) => h.role === hero.role && h.slug !== hero.slug).slice(0, 4);
+const teamUpPartners = getTeamUpPartners(hero);
+const counterLinks = getMentionedCounters(hero);
+const skipAdvice = getHeroSkipAdvice(hero);
+const soloDelta = getSoloVsCompDelta(hero);
+const stars = '★'.repeat(hero.difficulty) + '☆'.repeat(5 - hero.difficulty);
+
+// Role-matched contextual gear pick (/api/go)
+const roleAffIndex = hero.role === 'Duelist' ? 1 : hero.role === 'Strategist' ? 2 : 0;
+const contextualAff = SITE.defaultAffiliates[roleAffIndex] || SITE.defaultAffiliates[0];
+
+const faqs = [
+  {
+    q: `What tier is ${hero.name} in Marvel Rivals Season 10.5 and Season 11?`,
+    a: `${hero.name} sits in ${hero.tierS105}-Tier for Season 10.5 competitive play and ${hero.tierS11}-Tier in early Season 11 projections (${hero.tierSolo}-Tier in Solo Queue).`,
+  },
+  {
+    q: `Who counters ${hero.name} in Ranked matches?`,
+    a: `Primary counters to ${hero.name} include ${hero.counters}. Play around their strengths (${hero.strengths}) and ${hero.teamUp} synergies to neutralize bad matchups.`,
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: `${hero.name} Marvel Rivals Tier Ranking & Counters`,
+    description: `${hero.name} (${hero.role}) ranked ${hero.tierS105}-Tier in Season 10.5 and ${hero.tierS11}-Tier in Season 11.`,
+    author: { '@type': 'Organization', name: 'Rivals Tier Maker Meta Lab' },
+    dateModified: '2026-12-17',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://rivalstiermaker.com/' },
+      { '@type': 'ListItem', position: 2, name: 'Heroes', item: 'https://rivalstiermaker.com/heroes/' },
+      { '@type': 'ListItem', position: 3, name: hero.name, item: `https://rivalstiermaker.com/heroes/${hero.slug}/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const shortTitle = hero.name.length > 18 ? `${hero.name} Tier` : `${hero.name} Tier & Meta`;
+---
+
+<BaseLayout
+  title={shortTitle}
+  description={`${hero.name} (${hero.role}) Marvel Rivals tier ranking: ${hero.tierS105}-Tier in Season 10.5, ${hero.tierS11}-Tier in Season 11. View strengths, counters, and rank live.`}
+  pageType="hero-detail"
+  jsonLd={jsonLd}
+>
+  <section class="w-full border-b py-10" style="border-color: var(--rc-hairline); background: var(--rc-surface);" data-track-sec="hero-dossier-top">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+      <div class="md:col-span-8">
+        <div class="flex items-center gap-2 font-mono-tech text-xs" style="color: var(--rc-mute);">
+          <a href="/heroes/" class="underline" style="color: var(--rc-ink);">Heroes</a>
+          <span>/</span>
+          <span style={`color: ${rm.color};`}>{hero.role}</span>
+          <span>·</span>
+          <span>Team-Up: {hero.teamUp}</span>
+        </div>
+        <h1 class="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight" style="color: var(--rc-ink);">
+          {hero.name}
+        </h1>
+        <p class="mt-3 text-base leading-relaxed max-w-2xl" style="color: var(--rc-body);">{hero.verdict}</p>
+        <div class="mt-5 flex flex-wrap gap-3">
+          <a
+            href={`/?hero=${hero.slug}#tier-maker`}
+            class="rc-pill px-5 py-2.5 text-sm font-bold"
+            style="background: var(--rc-primary); color: var(--rc-on-primary);"
+          >
+            Rank {hero.name} on Live Board →
+          </a>
+          <a
+            href="/seasons/season-10-5/"
+            class="rc-pill px-4 py-2.5 text-sm font-semibold border"
+            style="background: var(--rc-card); color: var(--rc-ink); border-color: var(--rc-hairline);"
+          >
+            Season 10.5 Board
+          </a>
+        </div>
+        <div class="mt-4 inline-flex flex-wrap items-center gap-2 rounded border px-3 py-1 font-mono-tech text-[11px]" style="background: var(--rc-card); border-color: var(--rc-hairline); color: var(--rc-mute);">
+          <span>Difficulty: {stars} ({hero.difficulty}/5)</span>
+          <span>·</span>
+          <span>Calibrated 2026-12</span>
+        </div>
+      </div>
+
+      <div class="md:col-span-4">
+        <div class="rc-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech text-xs uppercase" style="color: var(--rc-mute);">Season 10.5 Tier</span>
+            <span class="font-mono-tech text-lg font-extrabold px-3 py-0.5 rounded" style={`background: ${TIER_COLORS[hero.tierS105].bg}; color: ${TIER_COLORS[hero.tierS105].fg};`}>
+              {hero.tierS105}-TIER
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t text-center font-mono-tech" style="border-color: var(--rc-hairline);">
+            <div class="rounded p-2" style="background: var(--rc-surface);">
+              <div class="text-[10px]" style="color: var(--rc-mute);">S11</div>
+              <div class="text-base font-extrabold" style="color: var(--rc-yellow);">{hero.tierS11}</div>
+            </div>
+            <div class="rounded p-2" style="background: var(--rc-surface);">
+              <div class="text-[10px]" style="color: var(--rc-mute);">SOLO Q</div>
+              <div class="text-base font-extrabold" style="color: var(--rc-green);">{hero.tierSolo}</div>
+            </div>
+            <div class="rounded p-2" style="background: var(--rc-surface);">
+              <div class="text-[10px]" style="color: var(--rc-mute);">LORD</div>
+              <div class="text-base font-extrabold" style="color: var(--rc-blue);">{hero.tierLord}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Breakdown, Peer Table & FAQ -->
+  <section class="w-full py-12" style="background: var(--rc-canvas);" data-track-sec="hero-analysis">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-6 space-y-6">
+        <div class="rc-card p-6">
+          <h2 class="text-xl font-bold" style="color: var(--rc-ink);">Strengths, Counters &amp; Ranked Delta</h2>
+          <ul class="mt-4 space-y-2.5 text-sm leading-relaxed" style="color: var(--rc-body);">
+            <li>• <strong>Core Strengths:</strong> {hero.strengths}.</li>
+            <li>• <strong>Primary Counters:</strong> {hero.counters}.</li>
+            <li>• <strong>Stack vs Solo Queue:</strong> {soloDelta}</li>
+            <li>• <strong>Team-Up Anchor:</strong> {hero.teamUp}.</li>
+          </ul>
+
+          <div class="mt-4 rounded-lg border p-3.5" style="background: var(--rc-surface); border-color: rgba(255,197,51,0.35);">
+            <div class="font-mono-tech text-[11px] font-bold uppercase" style="color: var(--rc-yellow);">When to Skip / Swap Off {hero.name}</div>
+            <p class="mt-1 text-xs sm:text-sm leading-relaxed" style="color: var(--rc-body);">{skipAdvice}</p>
+          </div>
+
+          <div class="mt-4 grid grid-cols-3 gap-2 pt-4 border-t font-mono-tech text-xs" style="border-color: var(--rc-hairline);">
+            <div class="rounded p-2.5" style="background: var(--rc-surface);">
+              <div class="text-[10px]" style="color: var(--rc-mute);">ROLE POOL</div>
+              <div class="mt-0.5 font-bold" style="color: var(--rc-ink);">{hero.role === 'Vanguard' ? '600–850 HP' : hero.role === 'Duelist' ? '250–350 HP' : '250–275 HP'}</div>
+            </div>
+            <div class="rounded p-2.5" style="background: var(--rc-surface);">
+              <div class="text-[10px]" style="color: var(--rc-mute);">LORD GRIND</div>
+              <div class="mt-0.5 font-bold" style="color: var(--rc-ink);">{hero.tierLord === 'S' ? '16–20 hrs' : hero.tierLord === 'A' ? '18–22 hrs' : '22–26 hrs'}</div>
+            </div>
+            <div class="rounded p-2.5" style="background: var(--rc-surface);">
+              <div class="text-[10px]" style="color: var(--rc-mute);">DIFFICULTY</div>
+              <div class="mt-0.5 font-bold" style="color: var(--rc-ink);">{hero.difficulty} / 5 Stars</div>
+            </div>
+          </div>
+
+          {(teamUpPartners.length > 0 || counterLinks.length > 0) && (
+            <div class="mt-4 pt-3 border-t space-y-2 text-xs" style="border-color: var(--rc-hairline);">
+              {teamUpPartners.length > 0 && (
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-mono-tech uppercase" style="color: var(--rc-mute);">Team-Up Partners:</span>
+                  {teamUpPartners.map((tp) => (
+                    <a href={`/heroes/${tp.slug}/`} class="rc-pill px-2.5 py-0.5 border font-semibold hover:border-[#ff6161]" style="background: var(--rc-surface); color: var(--rc-green); border-color: var(--rc-hairline);">
+                      {tp.name} ({tp.tierS105})
+                    </a>
+                  ))}
+                </div>
+              )}
+              {counterLinks.length > 0 && (
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-mono-tech uppercase" style="color: var(--rc-mute);">Direct Counter Dossiers:</span>
+                  {counterLinks.map((cl) => (
+                    <a href={`/heroes/${cl.slug}/`} class="rc-pill px-2.5 py-0.5 border font-semibold hover:border-[#ff6161]" style="background: var(--rc-surface); color: var(--rc-red); border-color: var(--rc-hairline);">
+                      {cl.name} ({cl.role})
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <a href={`/?hero=${hero.slug}#tier-maker`} class="rc-pill inline-block px-4 py-2 text-xs font-bold" style="background: var(--rc-primary); color: var(--rc-on-primary);">
+              Rank {hero.name} Live →
+            </a>
+            <code class="font-mono-tech text-[11px] px-2 py-1 rounded border" style="background: var(--rc-surface); border-color: var(--rc-hairline); color: var(--rc-mute);">?hero={hero.slug}#tier-maker</code>
+          </div>
+        </div>
+
+        <div class="rc-card p-6 space-y-3">
+          <h2 class="text-lg font-bold" style="color: var(--rc-ink);">{hero.name} FAQ</h2>
+          {faqs.map((f) => (
+            <div class="border-t pt-3" style="border-color: var(--rc-hairline);">
+              <h3 class="text-sm font-bold" style="color: var(--rc-ink);">{f.q}</h3>
+              <p class="mt-1 text-xs sm:text-sm leading-relaxed" style="color: var(--rc-body);">{f.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 space-y-6">
+        <div class="rc-card p-6">
+          <h2 class="text-xl font-bold mb-3" style="color: var(--rc-ink);">Same-Role {hero.role} Comparison</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr class="border-b font-mono-tech text-[11px] uppercase" style="border-color: var(--rc-hairline); color: var(--rc-mute);">
+                  <th class="py-2 pr-2">Hero</th>
+                  <th class="py-2 px-2">S10.5</th>
+                  <th class="py-2 px-2">S11</th>
+                  <th class="py-2 px-2">Solo Q</th>
+                  <th class="py-2 pl-2">Team-Up</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y" style="border-color: var(--rc-hairline);">
+                <tr style="background: rgba(255,97,97,0.08);">
+                  <td class="py-2.5 pr-2 font-bold" style="color: var(--rc-ink);">{hero.name}</td>
+                  <td class="py-2.5 px-2 font-mono-tech font-bold" style="color: var(--rc-red);">{hero.tierS105}</td>
+                  <td class="py-2.5 px-2 font-mono-tech font-bold" style="color: var(--rc-yellow);">{hero.tierS11}</td>
+                  <td class="py-2.5 px-2 font-mono-tech font-bold" style="color: var(--rc-green);">{hero.tierSolo}</td>
+                  <td class="py-2.5 pl-2 text-xs" style="color: var(--rc-body);">{hero.teamUp}</td>
+                </tr>
+                {peers.map((p) => (
+                  <tr>
+                    <td class="py-2.5 pr-2 font-bold">
+                      <a href={`/heroes/${p.slug}/`} class="underline" style="color: var(--rc-ink);">{p.name}</a>
+                    </td>
+                    <td class="py-2.5 px-2 font-mono-tech font-bold" style="color: var(--rc-red);">{p.tierS105}</td>
+                    <td class="py-2.5 px-2 font-mono-tech font-bold" style="color: var(--rc-yellow);">{p.tierS11}</td>
+                    <td class="py-2.5 px-2 font-mono-tech font-bold" style="color: var(--rc-green);">{p.tierSolo}</td>
+                    <td class="py-2.5 pl-2 text-xs" style="color: var(--rc-mute);">{p.teamUp}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-4 pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--rc-hairline);">
+            <span class="text-xs" style="color: var(--rc-mute);">Disagree with {hero.name}’s tier?</span>
+            <a href={`/?hero=${hero.slug}#tier-maker`} class="rc-pill px-4 py-1.5 text-xs font-bold" style="background: var(--rc-primary); color: var(--rc-on-primary);">
+              Move {hero.name} Live →
+            </a>
+          </div>
+        </div>
+
+        <!-- Role-Matched Contextual Gear Pick (/api/go) -->
+        {contextualAff && (
+          <div class="rc-card p-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-tech text-[10px] font-bold uppercase" style="color: var(--rc-blue);">
+                {hero.role.toUpperCase()} SETUP PICK · {contextualAff.badge}
+              </span>
+              <span class="font-mono-tech text-[10px]" style="color: var(--rc-mute);">Partner Link</span>
+            </div>
+            <h3 class="mt-1.5 text-base font-bold" style="color: var(--rc-ink);">{contextualAff.name}</h3>
+            <p class="mt-1 text-xs leading-relaxed" style="color: var(--rc-body);">{contextualAff.desc}</p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <a
+                href={`/api/go?p=${encodeURIComponent(contextualAff.slug)}&pos=hero-${hero.slug}`}
+                target="_blank"
+                rel="sponsored nofollow noopener noreferrer"
+                class="rc-pill px-4 py-1.5 text-xs font-bold"
+                style="background: var(--rc-surface); color: var(--rc-red); border: 1px solid var(--rc-hairline);"
+              >
+                {contextualAff.ctaLabel}
+              </a>
+              <span class="font-mono-tech text-[10px]" style="color: var(--rc-mute);">FTC: May earn commission at no cost to you.</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

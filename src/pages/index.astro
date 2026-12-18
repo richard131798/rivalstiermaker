@@ -1,0 +1,207 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TierListBoard from '../components/TierListBoard.astro';
+import MicroFeedbackBar from '../components/MicroFeedbackBar.astro';
+import { SITE } from '../config/site';
+import { RIVALS_HEROES, SEASON_PRESETS, ROLE_META } from '../data/heroes';
+
+const sTierHeroes = RIVALS_HEROES.filter((h) => h.tierS105 === 'S').slice(0, 8);
+
+const homeFaqs = [
+  {
+    q: 'How do I make a Marvel Rivals tier list without logging in?',
+    a: 'Pick any preset (Season 10.5, Season 11, Solo Queue, Lord Mastery, or Blank Board), drag hero chips into S–D tiers on desktop or tap-to-place on mobile, then click Export 1200x630 PNG or Copy Share URL.',
+  },
+  {
+    q: 'Can I filter the tier maker by Vanguard, Duelist, or Strategist?',
+    a: 'Yes. Use the role filter pills above the hero pool or type any hero name or Team-Up into the command search bar to rank specific roles cleanly.',
+  },
+  {
+    q: 'How are the default Season 10.5 and Season 11 tiers ranked?',
+    a: 'Default presets reflect Grandmaster+ pick/ban pressure, objective control, Team-Up anchor value, and defensive ultimate economy — and every single placement is 100% editable.',
+  },
+  {
+    q: 'Does my custom tier list stay saved if I refresh?',
+    a: 'Yes. Every drag and drop auto-saves locally in your browser via localStorage, and Copy Share URL encodes your exact S–D board into a compact link for Reddit, X, or Discord.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: SITE.name,
+    url: SITE.url,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (Browser)',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: SITE.description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: homeFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="Rivals Tier Maker — Marvel Rivals Tier List"
+  description="Build and export Marvel Rivals tier lists for Season 10.5, Season 11, Solo Queue, and Lord Mastery. Drag 36 heroes into S–D rows and download 1200x630 PNG."
+  pageType="home"
+  jsonLd={jsonLd}
+>
+  <!-- Compact Command Masthead -->
+  <section class="w-full border-b py-3" style="border-color: var(--rc-hairline); background: var(--rc-surface);" data-track-sec="hero-header">
+    <div class="mx-auto max-w-6xl px-3 sm:px-6 flex flex-wrap items-baseline justify-between gap-2">
+      <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--rc-ink);">
+        Marvel Rivals Tier List Maker
+      </h1>
+      <p class="text-xs sm:text-sm font-mono-tech" style="color: var(--rc-mute);">
+        36 Heroes · Season 10.5 &amp; 11 Presets · Zero Login · 1200×630 PNG Export
+      </p>
+    </div>
+  </section>
+
+  <!-- Immediate Interactive Tier Maker Board -->
+  <TierListBoard initialPreset="season-10-5" />
+
+  <!-- Season Presets Hub -->
+  <section class="embed-hide w-full border-b py-12" style="border-color: var(--rc-hairline); background: var(--rc-surface);" data-track-sec="season-presets">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="font-mono-tech text-[11px] font-bold uppercase px-2 py-0.5 rounded" style="background: rgba(255,97,97,0.16); color: var(--rc-red);">
+            {SEASON_PRESETS.length} META PRESETS
+          </span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight" style="color: var(--rc-ink);">
+            Start from a live season template
+          </h2>
+        </div>
+        <a href="/seasons/" class="rc-pill px-4 py-2 text-xs font-bold border" style="background: var(--rc-card); color: var(--rc-ink); border-color: var(--rc-hairline);">
+          All Season Templates →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {SEASON_PRESETS.map((p) => (
+          <a href={`/seasons/${p.slug}/`} class="rc-card p-5 block hover:border-[#ff6161] transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-tech text-[10px] font-bold uppercase px-2 py-0.5 rounded" style="background: rgba(255,197,51,0.16); color: var(--rc-yellow);">
+                {p.badge}
+              </span>
+              <span class="font-mono-tech text-xs" style="color: var(--rc-mute);">LOAD →</span>
+            </div>
+            <h3 class="mt-3 text-lg font-bold" style="color: var(--rc-ink);">{p.name}</h3>
+            <p class="mt-2 text-sm leading-relaxed" style="color: var(--rc-body);">{p.summary}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- S-Tier Spotlight + Role Breakdown -->
+  <section class="embed-hide w-full border-b py-12" style="border-color: var(--rc-hairline); background: var(--rc-canvas);" data-track-sec="s-tier-roster">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="font-mono-tech text-[11px] font-bold uppercase px-2 py-0.5 rounded" style="background: rgba(87,193,255,0.16); color: var(--rc-blue);">
+            36 HERO DOSSIERS
+          </span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight" style="color: var(--rc-ink);">
+            Season 10.5 S-Tier Standouts
+          </h2>
+        </div>
+        <a href="/heroes/" class="rc-pill px-4 py-2 text-xs font-bold" style="background: var(--rc-primary); color: var(--rc-on-primary);">
+          Browse All 36 Heroes →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {sTierHeroes.map((h) => {
+          const rm = ROLE_META[h.role];
+          return (
+            <a href={`/heroes/${h.slug}/`} class="rc-card p-4 block hover:border-[#ff6161] transition-colors">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded" style={`background: ${rm.soft}; color: ${rm.color};`}>
+                  {h.role}
+                </span>
+                <span class="font-mono-tech text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-[#ff6161] text-black">
+                  S-TIER
+                </span>
+              </div>
+              <h3 class="mt-3 text-base font-bold" style="color: var(--rc-ink);">{h.name}</h3>
+              <p class="mt-1.5 text-xs leading-relaxed" style="color: var(--rc-mute);">{h.verdict}</p>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- Competitive Gear Picks + FAQ -->
+  <section class="embed-hide w-full py-12" style="background: var(--rc-surface);" data-track-sec="faq-and-picks">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div class="lg:col-span-5 space-y-4">
+          <span class="font-mono-tech text-[11px] font-bold uppercase px-2 py-0.5 rounded" style="background: rgba(89,212,153,0.16); color: var(--rc-green);">
+            METHODOLOGY &amp; FAQ
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold" style="color: var(--rc-ink);">
+            Built for fast patch debates
+          </h2>
+          <div class="rc-card p-5">
+            <h3 class="font-mono-tech text-xs font-bold uppercase" style="color: var(--rc-yellow);">Who Should Skip This</h3>
+            <p class="mt-2 text-sm leading-relaxed" style="color: var(--rc-body);">
+              Skip Rivals Tier Maker if you are looking for live Riot/NetEase match-history API scraping or automated replay VOD coaching. This tool is purpose-built for zero-login tier crafting, Team-Up comparison, and instant 1200×630 PNG sharing.
+            </p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-3">
+          {homeFaqs.map((f) => (
+            <div class="rc-card p-4">
+              <h3 class="text-sm sm:text-base font-bold" style="color: var(--rc-ink);">{f.q}</h3>
+              <p class="mt-1.5 text-xs sm:text-sm leading-relaxed" style="color: var(--rc-body);">{f.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Contextual Competitive Gear Strip (/api/go 302) -->
+      <div class="rc-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="font-mono-tech text-[11px] font-bold uppercase" style="color: var(--rc-blue);">COMPETITIVE SETUP PICKS</span>
+            <h3 class="text-base sm:text-lg font-bold mt-0.5" style="color: var(--rc-ink);">Gear &amp; Tools Used by Ranked Climbers</h3>
+          </div>
+          <span class="font-mono-tech text-[10px]" style="color: var(--rc-mute);">FTC Disclosure: Partner links below may earn a small commission at no cost to you.</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {SITE.defaultAffiliates.slice(0, 3).map((aff) => (
+            <a
+              href={`/api/go?p=${encodeURIComponent(aff.slug)}&pos=home-gear`}
+              target="_blank"
+              rel="sponsored nofollow noopener noreferrer"
+              class="rounded-lg border p-4 flex flex-col justify-between hover:border-[#ff6161] transition-colors"
+              style="background: var(--rc-canvas); border-color: var(--rc-hairline);"
+            >
+              <div>
+                <span class="font-mono-tech text-[10px] font-bold uppercase" style="color: var(--rc-yellow);">{aff.badge}</span>
+                <div class="mt-1 text-sm font-bold" style="color: var(--rc-ink);">{aff.name}</div>
+                <p class="mt-1 text-xs leading-relaxed" style="color: var(--rc-mute);">{aff.desc}</p>
+              </div>
+              <div class="mt-3 font-mono-tech text-xs font-bold" style="color: var(--rc-red);">{aff.ctaLabel}</div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <MicroFeedbackBar />
+    </div>
+  </section>
+</BaseLayout>
